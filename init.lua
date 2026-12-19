@@ -10,6 +10,12 @@ of the license, or (at your option) any later version.
 
 --]]
 
+if not core.features.get_sky_as_table then
+	error("Your Luanti/Minetest version is too old. Please update to >= 5.6.0")
+end
+
+local dprint = false and print or function() end
+
 lightning = {}
 
 lightning.interval_low = 17
@@ -43,7 +49,8 @@ local revertsky = function()
 		local player = minetest.get_player_by_name(playername)
 		-- check if the player is still online
 		if player then
-			player:set_sky(sky.bgcolor, sky.type, sky.textures)
+			player:set_sky(sky)
+			dprint("reset sky", playername)
 		end
 	end
 
@@ -146,13 +153,21 @@ lightning.strike = function(pos)
 
 		-- only affect players inside effect_range
 		if distance < lightning.effect_range then
-			local sky = {}
-			sky.bgcolor, sky.type, sky.textures = player:get_sky()
-
 			local name = player:get_player_name()
 			if ps[name] == nil then
-				ps[name] = sky
-				player:set_sky(0xffffff, "plain", {})
+				local sky = player:get_sky(true)
+				ps[name] = {
+					type       = sky.type,
+					base_color = sky.base_color,
+					textures   = sky.textures
+				}
+
+				player:set_sky({
+					type = "plain",
+					base_color = 0xffffff,
+					textures = {}
+				})
+				dprint("set sky", name)
 			end
 		end
 	end
@@ -235,3 +250,20 @@ minetest.after(5, function()
 			lightning.interval_high), lightning.strike)
 	end
 end)
+
+if core.is_singleplayer() then
+	core.register_chatcommand("lightning_test", {
+		description = "Strikes a lightning bolt near you",
+		func = function(name)
+			local player = core.get_player_by_name(name)
+			if not player then
+				return false, "Unknown player"
+			end
+			local pos = player:get_pos()
+			local dir = player:get_look_dir()
+			pos = vector.add(pos, vector.multiply(dir, math.random() * 30))
+			lightning.strike(pos)
+			return true, "Zap zap!"
+		end
+	})
+end

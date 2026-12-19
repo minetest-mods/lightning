@@ -1,6 +1,9 @@
+# Lightning
 
-Lightning mod for minetest
+This is a mod to add thunderbolts and lightning (very very frightening).
 
+
+## Licensing
 
 Copyright (C) 2016 - Auke Kok <sofar@foo-projects.org>
 

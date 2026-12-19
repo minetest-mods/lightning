@@ -1,3 +1,4 @@
+max_line_length = 120
 
 globals = {
 	"lightning"
@@ -9,7 +10,8 @@ read_globals = {
 	table = {fields = {"copy", "getn"}},
 	"PcgRandom",
 
-	-- Minetest
+	-- Luanti/Minetest
+	"core",
 	"minetest",
 	"vector", "ItemStack",
 	"dump",
