@@ -62,16 +62,14 @@ minetest.register_globalstep(revertsky)
 -- select a random strike point, midpoint
 local function choose_pos(pos)
 	if not pos then
-		local playerlist = minetest.get_connected_players()
-		local playercount = table.getn(playerlist)
+		local playerlist = core.get_connected_players()
 
 		-- nobody on
-		if playercount == 0 then
+		if #playerlist == 0 then
 			return nil, nil
 		end
 
-		local r = rng:next(1, playercount)
-		local randomplayer = playerlist[r]
+		local randomplayer = playerlist[rng:next(1, #playerlist)]
 		pos = randomplayer:get_pos()
 
 		-- avoid striking underground
@@ -114,27 +112,24 @@ lightning.strike = function(pos)
 		return false
 	end
 
-	minetest.add_particlespawner({
+	core.add_particlespawner({
 		amount = 1,
 		time = 0.2,
 		-- make it hit the top of a block exactly with the bottom
-		minpos = {x = pos2.x, y = pos2.y + (lightning.size / 2) + 1/2, z = pos2.z },
-		maxpos = {x = pos2.x, y = pos2.y + (lightning.size / 2) + 1/2, z = pos2.z },
-		minvel = {x = 0, y = 0, z = 0},
-		maxvel = {x = 0, y = 0, z = 0},
-		minacc = {x = 0, y = 0, z = 0},
-		maxacc = {x = 0, y = 0, z = 0},
-		minexptime = 0.2,
-		maxexptime = 0.2,
-		minsize = lightning.size * 10,
-		maxsize = lightning.size * 10,
+		pos = {
+			min =  {x = pos2.x, y = pos2.y + (lightning.size / 2) + 1/2, z = pos2.z },
+			max = {x = pos2.x, y = pos2.y + (lightning.size / 2) + 1/2, z = pos2.z },
+		},
+		vel = vector.new(),
+		acc = vector.new(),
+		exptime = 0.2,
+		size = lightning.size * 10,
 		collisiondetection = true,
 		vertical = true,
 		-- to make it appear hitting the node that will get set on fire, make sure
 		-- to make the texture lightning bolt hit exactly in the middle of the
 		-- texture (e.g. 127/128 on a 256x wide texture)
 		texture = "lightning_lightning_" .. rng:next(1,3) .. ".png",
-		-- 0.4.15+
 		glow = 14,
 	})
 
@@ -142,13 +137,12 @@ lightning.strike = function(pos)
 
 	-- damage nearby objects, player or not
 	for _, obj in ipairs(minetest.get_objects_inside_radius(pos, 5)) do
-		-- nil as param#1 is supposed to work, but core can't handle it.
+		-- nil as param#1 is supposed to work, but Minetest < 5.9.0 can't handle it.
 		obj:punch(obj, 1.0, {full_punch_interval = 1.0, damage_groups = {fleshy=8}}, nil)
 	end
 
-	local playerlist = minetest.get_connected_players()
-	for i = 1, #playerlist do
-		local player = playerlist[i]
+	local playerlist = core.get_connected_players()
+	for _, player in ipairs(playerlist) do
 		local distance = vector.distance(player:get_pos(), pos)
 
 		-- only affect players inside effect_range
